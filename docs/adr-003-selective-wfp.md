@@ -77,3 +77,7 @@ The real socket tests inject explicit fake metadata and a one-shot test authorit
 Run 47725825989 passed all new relay tests on the four matrix configurations; two jobs failed older UDP assertions (StrictSocksUdpTests and AgentUdpLifecycleTests). They remain unresolved, not hidden.
 
 A separate x64 WDM WDK project under backends/wfp/driver now contains actual DriverEntry, runtime callout registration (version 1), partial-init rollback and unload. It is intentionally registration-only: filter additions are rejected, no policy/filter installation or redirect is implemented, no user-accessible control channel exists. Dedicated compile-only CI uses windows-2022 and the installed WDK 26100. No unsigned .sys is packaged or published and no driver is installed or loaded. Native compilation, signed VM load/unload, secure authority and actual ALE redirect remain separate gates. See the driver README.
+
+## Phase B5: read-only privileged device handshake
+
+First WDK compile failed on NDIS header declarations and C4201 under /WX; existing managed matrix had one old UDP lifecycle failure, not a native driver test. B5 fixes NDIS include configuration and adds IoCreateDeviceSecure, a private lab device link, a buffered read-only capability query, and strict managed response validation. No writable IOCTL or real flow authority exists yet. The driver still refuses filter attachment. The device ACL/IOCTL and unload behavior are not runtime-verified. Signed VM testing is still mandatory.

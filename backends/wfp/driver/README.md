@@ -1,8 +1,8 @@
 # PathFlux WFP driver — B4 registration-only prototype
 
-**Not deployable.** This project is isolated from the .NET solution and portable release. It has no INF, signing, installer, service creation, management callout/filter registration or user-mode IOCTL. Do not load it on a production machine.
+**Not deployable.** This project is isolated from the .NET solution and portable release. It has no INF, signing, installer, service creation or management callout/filter registration. The only IOCTL is a privileged read-only version/capability query. Do not load it on a production machine.
 
-The x64 WDM entry point creates an unnamed device, registers two private version-1 WFP runtime callouts, rolls back a partial initialization, and unregisters them on unload. The ABI header is compiled with the native target. Filter additions are rejected by the notify callback; classify never redirects or overrides another filter's decision. There are no flow contexts. This establishes only the native registration/build foundation, not transparent proxying.
+The x64 WDM entry point creates an ACL-protected named device, registers two private version-1 WFP runtime callouts, rolls back a partial initialization, and unregisters them on unload. The ABI header is compiled with the native target. Filter additions are rejected by the notify callback; classify never redirects or overrides another filter's decision. There are no flow contexts. This establishes only the native registration/build foundation, not transparent proxying.
 
 Build from the repository root with VS 2022 C++ tools, matching WDK/SDK 10.0.26100.0 and the WDK VS integration:
 
@@ -20,3 +20,9 @@ Next acceptance gates:
 5. Extend to IPv6, UDP, VPN coexistence and production GUI only after separate evidence.
 
 References: [callout registration](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/fwpsk/nf-fwpsk-fwpscalloutregister1), [redirect requirements](https://learn.microsoft.com/en-us/windows-hardware/drivers/network/using-bind-or-connect-redirection), [unload](https://learn.microsoft.com/en-us/windows-hardware/drivers/network/unloading-a-callout-driver), [WDK build](https://learn.microsoft.com/en-us/windows-hardware/drivers/develop/building-a-driver).
+
+## B5 — control channel capability handshake
+
+The first WDK compile (47727198022) found missing NDIS 6 declarations and SDK header warnings. Explicit NDIS 6.30 declarations and header ordering address the missing types. Anonymous union/alignment warnings are scoped to WDK includes; project /W4 /WX remains.
+
+The named lab device uses IoCreateDeviceSecure with a private class GUID, SYSTEM full access and Administrators read access (no general Users ACE). FILE_DEVICE_SECURE_OPEN and a check for nonempty trailing device names restrict opens. Only METHOD_BUFFERED QUERY_INFO with FILE_READ_ACCESS is implemented; exact input length and bounded output are checked, output is zeroed and unknown commands rejected. The fixed 16-byte capability record explicitly reports query-only. The link is created only after both runtime callouts register and removed on rollback/unload. No runtime network modification, driver install or claim verification is implemented. ACL and native IOCTL behavior require signed disposable VM testing.
