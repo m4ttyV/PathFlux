@@ -73,7 +73,9 @@ public sealed class SelectiveSocksTcpTransportTests
                 await Read(stream, 10, ct);
                 await stream.WriteAsync(new byte[] { 5, 5, 0, 1, 0, 0, 0, 0, 0, 0 }, ct);
             }
-            Assert.Equal(0, await stream.ReadAsync(new byte[1], ct));
+            try { Assert.Equal(0, await stream.ReadAsync(new byte[1], ct)); }
+            catch (IOException ex) when (ex.InnerException is SocketException { SocketErrorCode: SocketError.ConnectionReset })
+            { /* Windows may send RST when the client closes with unread SOCKS failure bytes. */ }
         });
         var error = await Assert.ThrowsAsync<IOException>(() => SelectiveSocksTcpTransport.ConnectAsync(
             (IPEndPoint)proxy.LocalEndpoint, (IPEndPoint)original.LocalEndpoint,
