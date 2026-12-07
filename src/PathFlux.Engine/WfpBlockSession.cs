@@ -121,8 +121,8 @@ internal sealed class WfpBlockSession : IDisposable
         try
         {
             foreach (var key in keys) CheckPresent(query, key, false);
-            var key = sublayer;
-            uint code = FwpmSubLayerGetByKey0(query, ref key, out var value);
+            var sublayerKey = sublayer;
+            uint code = FwpmSubLayerGetByKey0(query, ref sublayerKey, out var value);
             if (value != IntPtr.Zero) FwpmFreeMemory0(ref value);
             if (code != SublayerNotFound) throw new InvalidOperationException($"WfpSublayerCleanupUnconfirmed_0x{code:X8}");
         }
