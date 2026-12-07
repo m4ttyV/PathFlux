@@ -1,6 +1,6 @@
-#if defined(_KERNEL_MODE)
+/* Explicit project-owned flag; MSVC reserves _KERNEL_MODE. */
+#if defined(PATHFLUX_WDK)
 #include <ntddk.h>
-#define PATHFLUX_WDK 1
 #endif
 #include "flow_ledger.h"
 

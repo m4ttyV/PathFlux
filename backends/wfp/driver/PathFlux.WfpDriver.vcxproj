@@ -42,7 +42,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="driver.c" />
-    <ClCompile Include="..\flow_ledger.c"><PreprocessorDefinitions>_KERNEL_MODE;%(PreprocessorDefinitions)</PreprocessorDefinitions></ClCompile>
+    <ClCompile Include="..\flow_ledger.c"><PreprocessorDefinitions>PATHFLUX_WDK=1;%(PreprocessorDefinitions)</PreprocessorDefinitions></ClCompile>
     <ClInclude Include="..\flow_ledger.h" />
     <ClInclude Include="..\redirect_context.h" />
     <ClInclude Include="..\control_protocol.h" />
