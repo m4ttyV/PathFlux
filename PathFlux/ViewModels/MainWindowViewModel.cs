@@ -340,8 +340,9 @@ public partial class MainWindowViewModel(IConfigurationStore store, ISecretStore
         ValidationText = string.Join("\n", validation.Issues.Select(i => i.Message));
         if (!validation.IsValid) throw new EditorValidationException("Конфигурация не прошла проверку. Подробности в разделе «Обзор».");
         StatusText = "Запуск…"; await engine.StartAsync(_configuration, ct); await UpdateStatusAsync(ct);
-        Notice = "Запрос запуска выполнен. Проверьте фактический маршрут приложения; состояние процесса движка этого не доказывает.";
-        AddLog("Запрос запуска выполнен.");
+        Notice = _state == EngineState.Stopped ? StatusDetail :
+            "Запрос запуска выполнен. Проверьте фактический маршрут приложения; состояние процесса движка этого не доказывает.";
+        AddLog(_state == EngineState.Stopped ? StatusDetail : "Запрос запуска выполнен.");
     }, true);
     [RelayCommand] private Task StopAsync() => RunAsync(async ct =>
     {

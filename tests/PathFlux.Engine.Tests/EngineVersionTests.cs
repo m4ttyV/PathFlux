@@ -75,7 +75,7 @@ public sealed class EngineVersionTests
         var version = await EngineBinary.VerifyAsync(path, EngineTestBinary.ExpectedHash.ToUpperInvariant(), default);
         Assert.True(version >= EngineBinary.MinimumVersion);
         await using var adapter = new SingBoxEngineAdapter(new NoSecrets());
-        var result = await adapter.ValidateAsync(new() { Settings = new() { EnginePath = path, EngineSha256 = EngineTestBinary.ExpectedHash } }, default);
+        var result = await adapter.ValidateAsync(new() { Settings = new() { EnginePath = path, EngineSha256 = EngineTestBinary.ExpectedHash }, Rules = [new RoutingRule { Action = RouteAction.Block }] }, default);
         Assert.True(result.IsValid, string.Join("; ", result.Issues.Select(i => i.Message)));
     }
 

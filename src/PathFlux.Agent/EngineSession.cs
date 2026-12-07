@@ -54,6 +54,9 @@ internal sealed class EngineSession : IDisposable, IAsyncDisposable
         {
             var validation = ConfigurationValidator.ValidateEngineActivation(config);
             if (!validation.IsValid) return new(false, new(EngineState.Failed, "Агент отклонил конфигурацию."));
+            // Defense in depth: a caller cannot start a global TUN for a Direct-only policy.
+            if (!CapturePolicy.RequiresCapture(config))
+                return new(false, new(EngineState.Stopped, CapturePolicy.BypassMessage));
             processTreesActive = config.Settings.ExperimentalProcessTrees && config.Rules.Any(r => r.Enabled && (r.IncludeChildren || r.Selector.Kind == SelectorKind.ProcessInstance));
             // Elevated process verifies independently and holds executable open (denies writes and deletion).
             EngineBinary.EnsurePath(config.Settings.EnginePath);

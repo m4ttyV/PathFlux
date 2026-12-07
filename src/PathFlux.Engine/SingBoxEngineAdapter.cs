@@ -29,6 +29,8 @@ public sealed class SingBoxEngineAdapter(ISecretStore secrets) : IProxyEngineAda
     {
         var result = ConfigurationValidator.ValidateEngineActivation(config);
         if (!result.IsValid) return result;
+        if (!CapturePolicy.RequiresCapture(config))
+            return new(result.Issues.Append(new ValidationIssue("capture.notRequired", CapturePolicy.BypassMessage, IsWarning: true)).ToArray());
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct); timeout.CancelAfter(TimeSpan.FromSeconds(20));
         try
         {
@@ -61,6 +63,15 @@ public sealed class SingBoxEngineAdapter(ISecretStore secrets) : IProxyEngineAda
                 await CompletePendingRecoveryAsync(ct);
             var validation = await ValidateAsync(config, ct);
             if (!validation.IsValid) throw new InvalidOperationException(string.Join("; ", validation.Issues.Where(i => !i.IsWarning).Select(i => i.Message)));
+            if (!CapturePolicy.RequiresCapture(config))
+            {
+                ct.ThrowIfCancellationRequested();
+                // Do not conceal residual network resources from a previous session.
+                if (!CanConfirmStopped())
+                    throw new InvalidOperationException("Состояние предыдущей сетевой сессии не подтверждено. Выполните recovery.");
+                status = new(EngineState.Stopped, CapturePolicy.BypassMessage);
+                return;
+            }
             string agentPath = agentExecutablePath;
             if (!File.Exists(agentPath)) throw new InvalidOperationException("Не найден сетевой агент. Выполните сборку всего решения.");
             string pipeName = "PathFlux-" + Guid.NewGuid().ToString("N");

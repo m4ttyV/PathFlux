@@ -49,7 +49,7 @@ public sealed class ProductionRecoveryTests
     public async Task StartupFailureBeforeNetworkChangePreservesCauseAndCanBeStopped()
     {
         using var session = new EngineSession();
-        var reply = await session.StartAsync(new(), [], default);
+        var reply = await session.StartAsync(new() { Rules = [new RoutingRule { Action = RouteAction.Block }] }, [], default);
         Assert.False(reply.Success);
         Assert.Equal(EngineState.Failed, reply.Status.State);
         Assert.Contains("sing-box.exe", reply.Status.Message);
