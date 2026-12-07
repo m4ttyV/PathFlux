@@ -32,6 +32,21 @@ jobs:
           if ($p.ExitCode -ne 0) { throw 'UI smoke test failed' }
       - run: .\scripts\publish.ps1
         shell: pwsh
+      - name: WFP exact-app block lab (local TCP only, no TUN)
+        if: matrix.engine-version == '1.14.3'
+        shell: pwsh
+        run: |
+          $lab = (Resolve-Path '.\artifacts\win-x64\network-lab\PathFlux.NetworkLab.exe').Path
+          $report = Join-Path $PWD '.local\ci-wfp-block'
+          & $lab wfp-block-lab $report --allow-wfp
+          if ($LASTEXITCODE -ne 0) { throw "WFP block lab failed: $LASTEXITCODE" }
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.engine-version == '1.14.3'
+        with:
+          name: PathFlux-wfp-block-report
+          path: .local/ci-wfp-block/report.json
+          if-no-files-found: warn
+          include-hidden-files: true
       - uses: actions/upload-artifact@v4
         with:
           name: PathFlux-win-x64-engine-${{ matrix.engine-version }}

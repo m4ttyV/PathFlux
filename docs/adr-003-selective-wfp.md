@@ -39,3 +39,9 @@ This is a plan, not a complete policy installer. It must not be wired to the UI/
 - [Redirect tracking](https://learn.microsoft.com/en-us/windows-hardware/drivers/network/using-proxied-connections-tracking)
 - [Connected UDP caveat](https://learn.microsoft.com/en-us/troubleshoot/windows-hardware/drivers/redirection-connected-udp-traffic-local-proxy-fail)
 - [Driver signing](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/kernel-mode-code-signing-policy--windows-vista-and-later-)
+
+## Phase A1: laboratory implementation
+
+WfpBlockSession implements a dynamic session and transaction for exact ALE_APP_ID + IPPROTO_TCP + one nonzero laboratory destination port, with separate ALE_AUTH_CONNECT_V4/V6 filters. Only Block plans accepted; empty plans create no session. Proxy and unsupported LAN behavior are rejected rather than silently downgraded. No Permit, persistent filters, third-party changes, driver or TUN. Dedicated temporary sublayer; provider registration and production policy integration are deferred. Managed Windows x64 ABI checks run before native calls. Normal Stop closes the session and independently checks the filter and sublayer GUIDs are absent.
+
+NetworkLab wfp-block-lab <new absolute report directory> --allow-wfp must run elevated. It clones two distinct paths, verifies both baseline IPv4 loopback echoes, blocks the selected clone only, verifies the other clone, checks installed filters, closes the session, verifies removal and repeats both probes. All sockets are new. No external server or Docker required. CI runs the lab once on the Windows runner using the 1.14.3 build; a failed test is a failure, not a skipped result. It does not prove IPv6 packet behavior, crash cleanup, real VPN coexistence or general outbound TCP blocking. The lab is not exposed as a production backend.

@@ -4,6 +4,12 @@ using PathFlux.Engine;
 using PathFlux.Application;
 using PathFlux.Domain;
 
+if (args.Length == 3 && args[0] == "wfp-block-lab" && args[2] == "--allow-wfp" &&
+    Path.IsPathFullyQualified(args[1]) && !Directory.Exists(args[1]))
+{
+    using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+    return await WfpBlockAudit.RunAsync(args[1], deadline.Token);
+}
 if (args.Length == 2 && args[0] == "tree-parent") return await ProcessTreeAudit.ParentAsync(args[1]);
 if (args.Length == 6 && args[0] == "process-tree-agent" && args[^1] == "--allow-system-tun" && Path.IsPathFullyQualified(args[4]))
 {
