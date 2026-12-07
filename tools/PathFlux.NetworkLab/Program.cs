@@ -157,13 +157,26 @@ if (args.Length == 5 && args[0] == "docker-tcp" && args[4] == "--allow-tun" && P
     return await DockerTcpAudit.RunAsync(args[1], args[2], args[3], deadline.Token);
 }
 
+if (args.Length == 2 && args[0] == "probe-system-dns")
+{
+    var result = await DirectControlProbe.SystemDnsAsync(args[1], CancellationToken.None);
+    Console.WriteLine(JsonSerializer.Serialize(result)); return result.Success ? 0 : 10;
+}
+if (args.Length == 6 && args[0] == "agent-bypass" && args[5] == "--allow-system-tun" &&
+    Path.IsPathFullyQualified(args[1]) && Path.IsPathFullyQualified(args[3]) &&
+    Path.IsPathFullyQualified(args[4]) && !Directory.Exists(args[3]))
+{
+    using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(8));
+    return await DefaultBypassAudit.RunAsync(args[1], args[2], args[3], args[4], deadline.Token);
+}
+
 if (args.Length == 1 && args[0] == "recovery-check")
 {
     // Intentionally invalid settings fail validation before any agent, engine or network change.
     await using var adapter = new SingBoxEngineAdapter(new RecoveryProbeSecrets());
     try
     {
-        try { await adapter.StartAsync(new(), CancellationToken.None); return 14; }
+        try { await adapter.StartAsync(new() { Rules = [new RoutingRule { Action = RouteAction.Block }] }, CancellationToken.None); return 14; }
         catch (EngineOperationException) { }
         await adapter.StopAsync(CancellationToken.None);
         if ((await adapter.GetStatusAsync(CancellationToken.None)).State != EngineState.Stopped) return 15;
@@ -211,6 +224,7 @@ if ((!live && !prepare) || !Path.IsPathFullyQualified(args[1]) || !Path.IsPathFu
     Console.WriteLine("PathFlux.NetworkLab prepare <absolute sing-box.exe> <SHA-256> <new absolute report directory>");
     Console.WriteLine("PathFlux.NetworkLab run-isolated <absolute sing-box.exe> <SHA-256> <new absolute report directory> --allow-tun");
     Console.WriteLine("PathFlux.NetworkLab elevate browser-tcp <absolute sing-box.exe> <SHA-256> <new absolute report directory> <absolute chrome.exe> --allow-tun");
+    Console.WriteLine("PathFlux.NetworkLab agent-bypass <absolute sing-box.exe> <SHA-256> <new absolute report directory> <absolute PathFlux.Agent.exe> --allow-system-tun");
     Console.WriteLine("Isolated TUN uses only 198.18.0.1/32; administrator required; Wintun driver may be installed. No default route or UDP acceptance.");
     return 2;
 }

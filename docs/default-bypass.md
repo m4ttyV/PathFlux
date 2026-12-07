@@ -22,3 +22,18 @@ SingBoxConfigGenerator задаёт глобальные IPv4/IPv6 /1 маршр
 Для истинного per-app bypass нужен отдельный дизайн Windows WFP ALE Connect Redirect (TCP прежде UDP), локальный relay, проверка подписи драйвера, отсутствие петель, строгая привязка процесса и тесты совместимости с VPN. Не устанавливать новый драйвер без отдельного проверенного этапа. См. https://learn.microsoft.com/en-us/windows-hardware/drivers/network/using-bind-or-connect-redirection .
 
 CI проверяет сборку и автоматические тесты; интерактивная сеть пользователя и реальная приёмка Steam остаются открытыми.
+
+## Этап 2: контроль посторонних процессов в production TUN
+
+Новый opt-in режим NetworkLab (не запускается автоматически в CI). Закройте PathFlux/sing-box, оставьте обычную сеть и Docker SOCKS5 на 127.0.0.1:1080. Используйте новый абсолютный каталог отчёта. Команда из опубликованной portable-сборки:
+
+```powershell
+$root = (Resolve-Path .).Path
+$engine = 'C:\absolute\sing-box.exe'
+$sha = (Get-FileHash $engine -Algorithm SHA256).Hash
+& "$root\network-lab\PathFlux.NetworkLab.exe" agent-bypass $engine $sha "$root\bypass-report-01" "$root\agent\PathFlux.Agent.exe" --allow-system-tun
+```
+
+Запуск использует обычный адаптер и UAC-агент с глобальными маршрутами; выполняется только по явной команде. Два клона probe EXE имеют разные пути. Контрольный процесс не попадает под выбранное path-правило. Проверяются успешный Proxy, отказ SOCKS и Block с отдельными счётчиками выбранного и контрольного процессов на одном наблюдаемом TLS endpoint.
+
+До/во время/после каждого сценария проверяются IPv4 HTTPS, System DNS, прямой UDP DNS, STUN и IPv6 HTTPS. Сравнение: Preserved, Regression, BaselineUnavailable. Недоступные дополнительные baseline не засчитываются как успешная проверка (код 3); обнаруженная регрессия или неподтверждённое восстановление — код 1. Отчёт не включает адреса локальных адаптеров, сетевой payload или пароли. Он не подтверждает отсутствие попадания Direct-пакетов в TUN. System DNS может использовать cache, наблюдатель SOCKS ограничен одним IPv4 endpoint, обычный Steam остаётся отдельной ручной приёмкой.
