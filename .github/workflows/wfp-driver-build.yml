@@ -23,3 +23,12 @@ jobs:
       - name: Build-only result
         shell: pwsh
         run: Write-Host 'No driver was loaded. Network behavior and signing not tested.'
+  native-ledger-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run portable C ledger tests
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -O2 -fsanitize=undefined -fno-sanitize-recover=all backends/wfp/flow_ledger.c backends/wfp/tests/flow_ledger_tests.c -o /tmp/pathflux-ledger-tests
+          /tmp/pathflux-ledger-tests
