@@ -1,0 +1,25 @@
+name: WFP driver compile only
+on:
+  push:
+    branches:
+      - feature/default-bypass
+    paths:
+      - 'backends/wfp/**'
+      - 'scripts/build-wfp-driver.ps1'
+      - '.github/workflows/wfp-driver-build.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile WDM x64 registration-only driver
+        shell: pwsh
+        run: .\scripts\build-wfp-driver.ps1
+      # Intentionally do not publish the .sys, install it, or enable test signing.
+      - name: Build-only result
+        shell: pwsh
+        run: Write-Host 'No driver was loaded. Network behavior and signing not tested.'
