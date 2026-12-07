@@ -4,6 +4,21 @@ using PathFlux.Engine;
 using PathFlux.Application;
 using PathFlux.Domain;
 
+if (args.Length == 1 && args[0] == "wfp-driver-info")
+{
+    if (!OperatingSystem.IsWindows()) return 2;
+    try
+    {
+        WfpDriverInfo.QueryRegistrationPrototype();
+        Console.WriteLine("WfpDriverQueryOnlyV1");
+        return 0;
+    }
+    catch (IOException ex)
+    {
+        Console.Error.WriteLine(ex.Message);
+        return 1;
+    }
+}
 if (args.Length == 3 && args[0] == "wfp-block-lab" && args[2] == "--allow-wfp" &&
     Path.IsPathFullyQualified(args[1]) && !Directory.Exists(args[1]))
 {

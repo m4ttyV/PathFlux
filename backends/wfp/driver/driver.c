@@ -12,6 +12,7 @@
 #include <fwpsk.h>
 #include <wdmsec.h>
 #pragma warning(pop)
+#define PATHFLUX_WDK 1
 #include "../redirect_context.h"
 #include "../control_protocol.h"
 
@@ -36,8 +37,8 @@ static DRIVER_UNLOAD PfUnload;
 static DRIVER_DISPATCH PfUnsupported;
 static DRIVER_DISPATCH PfOpenClose;
 static DRIVER_DISPATCH PfDeviceControl;
-static FWPS_CALLOUT_CLASSIFY_FN1 PfClassify;
-static FWPS_CALLOUT_NOTIFY_FN1 PfNotify;
+/* FWPS_CALLOUT_*_FN1 are pointer typedefs, not function declarations.
+ * The definitions below precede PfRegister, which type-checks assignment. */
 
 static void NTAPI PfClassify(
     const FWPS_INCOMING_VALUES0* values,

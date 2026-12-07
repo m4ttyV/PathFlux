@@ -26,3 +26,15 @@ References: [callout registration](https://learn.microsoft.com/en-us/windows-har
 The first WDK compile (47727198022) found missing NDIS 6 declarations and SDK header warnings. Explicit NDIS 6.30 declarations and header ordering address the missing types. Anonymous union/alignment warnings are scoped to WDK includes; project /W4 /WX remains.
 
 The named lab device uses IoCreateDeviceSecure with a private class GUID, SYSTEM full access and Administrators read access (no general Users ACE). FILE_DEVICE_SECURE_OPEN and a check for nonempty trailing device names restrict opens. Only METHOD_BUFFERED QUERY_INFO with FILE_READ_ACCESS is implemented; exact input length and bounded output are checked, output is zeroed and unknown commands rejected. The fixed 16-byte capability record explicitly reports query-only. The link is created only after both runtime callouts register and removed on rollback/unload. No runtime network modification, driver install or claim verification is implemented. ACL and native IOCTL behavior require signed disposable VM testing.
+
+## B6 — native build corrections and read-only VM diagnostic
+
+Run 47728012342 reached the driver source but failed on user-mode vcruntime/stdint conflicts and on pointer typedefs declared as functions. B6 removes those invalid declarations and uses byte-only ABI structures (unsigned char on Windows) without including the user CRT from kernel code. Native compile-time layout assertions are retained using WDK C_ASSERT/FIELD_OFFSET. No changes to classify, notification, or access-control behavior.
+
+Once a correctly signed prototype is loaded on an isolated test VM, the portable network lab supports the read-only command:
+
+```powershell
+.\network-lab\PathFlux.NetworkLab.exe wfp-driver-info
+```
+
+Exit 0 means the exact query-only v1 capability record was received; an absent/incompatible device fails. This command never loads a driver, registers a service, creates filters or requests elevation automatically. Native load/unload, ACL behavior and the handshake still require the VM test.

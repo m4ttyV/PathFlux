@@ -101,10 +101,21 @@ public class StrictSocksUdpTests
     {
         await using var echo = new UdpEchoServer(); await using var relay = new Socks5UdpRelay(echo, new() { Fault = fault });
         await using var bridge = new StrictSocksUdpBridge(new(IPAddress.Loopback, relay.Port), automatic ? new(AutomaticProfile: relay.Profile with { UdpRelayMode = UdpRelayMode.Auto }) : null);
-        var result = await new ProxyDiagnostics(new LocalSecrets(bridge.LocalCredentials), TimeSpan.FromSeconds(1)).TestUdpRelayAsync(
+        // A single deadline covers both SOCKS handshakes and packet exchange.
+        // CI scheduling latency must not be mistaken for an intentional UDP drop.
+        var result = await new ProxyDiagnostics(new LocalSecrets(bridge.LocalCredentials), TimeSpan.FromSeconds(5)).TestUdpRelayAsync(
             new() { Host = "127.0.0.1", Port = bridge.EndPoint.Port, CredentialsRef = "local" },
             new(echo.EndPoint.Address.ToString(), echo.EndPoint.Port), default);
-        Assert.Equal(expected, result.Success); Assert.Equal(3, echo.ReceivedPackets);
+        string details = $"fault={fault}; auto={automatic}; stage={result.Stage}; {result.Message}; " +
+            $"probe sent={result.Evidence.SentPackets}, received={result.Evidence.ReceivedPackets}; " +
+            $"bridge sent={bridge.SentPackets}, received={bridge.ReceivedPackets}, associates={bridge.AssociateAttempts}, " +
+            $"reconnects={bridge.Reconnects}, invalid={bridge.DroppedInvalid}, fragments={bridge.DroppedFragments}; " +
+            $"relay datagrams={relay.DatagramCount}, forwarded={relay.ForwardedPackets}; echo received={echo.ReceivedPackets}";
+        Assert.True(expected == result.Success, details);
+        Assert.True(echo.ReceivedPackets == 3, details);
+        Assert.True(result.Evidence.SentPackets == 3, details);
+        Assert.True(bridge.SentPackets == 3, details);
+        Assert.True(result.Evidence.ReceivedPackets == (expected ? 3 : 0), details);
         Assert.All(relay.ClientEndpoints, e => Assert.Equal(new(IPAddress.Any, 0), e));
         if (fault == UdpRelayFault.Fragmented) Assert.Equal(3, bridge.DroppedFragments);
         Assert.Empty(relay.UnexpectedErrors);

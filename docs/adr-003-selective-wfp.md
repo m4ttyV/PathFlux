@@ -81,3 +81,9 @@ A separate x64 WDM WDK project under backends/wfp/driver now contains actual Dri
 ## Phase B5: read-only privileged device handshake
 
 First WDK compile failed on NDIS header declarations and C4201 under /WX; existing managed matrix had one old UDP lifecycle failure, not a native driver test. B5 fixes NDIS include configuration and adds IoCreateDeviceSecure, a private lab device link, a buffered read-only capability query, and strict managed response validation. No writable IOCTL or real flow authority exists yet. The driver still refuses filter attachment. The device ACL/IOCTL and unload behavior are not runtime-verified. Signed VM testing is still mandatory.
+
+## Phase B6: repair build and improve UDP failure evidence
+
+Run 47728012342 failed on vcruntime/stdint and the two FWPS pointer-typedef declarations; NDIS declarations were resolved. Removed the invalid declarations and removed user-mode CRT includes from the kernel ABI; retained compile-time sizes and offsets. NetworkLab now offers wfp-driver-info, a read-only query of a previously loaded prototype. No activation or new IOCTL.
+
+Managed run 47728012337 had two old UDP integration failures; one explicitly timed out. Changed only the affected integration-test deadlines (1/2 seconds to 5 seconds) and enriched assertion failures with probe/bridge/relay/echo counters. Retained all existing success, packet count, fragmentation and endpoint assertions; added explicit probe/bridge send and reply counts. No production timeout, UDP policy, retry, skip or fallback changes. Scheduling-related timeout remains a hypothesis, not a proven root cause. Native compile and managed CI must be checked before progressing to redirect implementation.

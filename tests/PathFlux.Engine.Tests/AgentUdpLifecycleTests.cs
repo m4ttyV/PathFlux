@@ -36,7 +36,7 @@ public class AgentUdpLifecycleTests
             if (expected == 0) { Assert.DoesNotContain("udp-guard", root.ToJsonString()); return; }
             var bridge = Assert.Single(owner.Bridges).Value; var endpoint = bridge.EndPoint;
             var result = await EchoAsync(bridge, echo);
-            Assert.True(result.Success, result.Message);
+            Assert.True(result.Success, ProbeDetails(result, bridge, echo));
             Assert.Equal(3, Assert.Single(owner.Snapshot()).SentPackets);
             await owner.DisposeAsync();
             Assert.Empty(owner.Bridges); Assert.Equal(0, bridge.Snapshot(relay.Profile.Id).ActiveAssociations);
@@ -53,8 +53,12 @@ public class AgentUdpLifecycleTests
         config = config with { Profiles = [a.Profile, b.Profile], Rules = [config.Rules[0], config.Rules[0] with { Id = Guid.NewGuid(), ProfileId = b.Profile.Id }] };
         await using var owner = await AgentUdpBridges.CreateAsync(config, new Secrets(null), default);
         Assert.Equal(2, owner.Bridges.Count); var first = owner.Bridges[a.Profile.Id]; var second = owner.Bridges[b.Profile.Id];
-        Assert.True((await EchoAsync(first, echo)).Success); first.FailClosed();
-        Assert.True(first.HasFailed); Assert.True((await EchoAsync(second, echo)).Success);
+        var firstResult = await EchoAsync(first, echo);
+        Assert.True(firstResult.Success, ProbeDetails(firstResult, first, echo));
+        first.FailClosed();
+        Assert.True(first.HasFailed);
+        var secondResult = await EchoAsync(second, echo);
+        Assert.True(secondResult.Success, ProbeDetails(secondResult, second, echo));
         Assert.Equal(3, first.SentPackets); Assert.Equal(3, second.SentPackets); Assert.Equal(6, echo.ReceivedPackets);
         Assert.Equal("Failed", owner.Snapshot().Single(s => s.ProfileId == a.Profile.Id).State);
     }
@@ -84,8 +88,15 @@ public class AgentUdpLifecycleTests
     }
     private static ProxyConfiguration Configuration(ProxyProfile p, NetworkTransport transport) => new()
     { Profiles = [p], Rules = [new() { ProfileId = p.Id, Network = transport }, new() { ProfileId = p.Id, Network = transport }], Settings = new() { ExperimentalSocksUdp = true } };
+    private static string ProbeDetails(UdpRelayProbeResult result, StrictSocksUdpBridge bridge, UdpEchoServer echo) =>
+        $"stage={result.Stage}; {result.Message}; probe sent={result.Evidence.SentPackets}, received={result.Evidence.ReceivedPackets}; " +
+        $"bridge sent={bridge.SentPackets}, received={bridge.ReceivedPackets}, associates={bridge.AssociateAttempts}, reconnects={bridge.Reconnects}, " +
+        $"invalid={bridge.DroppedInvalid}, fragments={bridge.DroppedFragments}; echo received={echo.ReceivedPackets}; state={bridge.Snapshot(Guid.Empty).State}";
+
+    // Integration test deadline includes local TCP authentication and UDP setup.
+    // Keep exact packet/association assertions; do not retry failed probes.
     private static Task<UdpRelayProbeResult> EchoAsync(StrictSocksUdpBridge bridge, UdpEchoServer echo) =>
-        new ProxyDiagnostics(new Secrets(bridge.LocalCredentials), TimeSpan.FromSeconds(2)).TestUdpRelayAsync(
+        new ProxyDiagnostics(new Secrets(bridge.LocalCredentials), TimeSpan.FromSeconds(5)).TestUdpRelayAsync(
             new() { Host = "127.0.0.1", Port = bridge.EndPoint.Port, CredentialsRef = "test" }, new(echo.EndPoint.Address.ToString(), echo.EndPoint.Port), default);
     private sealed class Secrets(ProxyCredentials? credentials) : ISecretStore
     {
