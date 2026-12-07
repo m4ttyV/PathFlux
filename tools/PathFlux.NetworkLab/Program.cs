@@ -4,6 +4,25 @@ using PathFlux.Engine;
 using PathFlux.Application;
 using PathFlux.Domain;
 
+if (args.Length == 1 && args[0] is "wfp-driver-absent" or "wfp-driver-contract")
+{
+    if (!OperatingSystem.IsWindows()) return 2;
+    try
+    {
+        if (args[0] == "wfp-driver-absent")
+        {
+            if (!WfpDriverInfo.IsDeviceAbsent()) return 1;
+            Console.WriteLine("WfpDriverDeviceAbsent");
+        }
+        else
+        {
+            WfpDriverInfo.VerifyReadOnlyContract();
+            Console.WriteLine("WfpDriverReadOnlyContractV1");
+        }
+        return 0;
+    }
+    catch (IOException ex) { Console.Error.WriteLine(ex.Message); return 1; }
+}
 if (args.Length == 1 && args[0] == "wfp-driver-info")
 {
     if (!OperatingSystem.IsWindows()) return 2;

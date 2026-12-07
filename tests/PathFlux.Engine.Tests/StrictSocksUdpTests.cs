@@ -154,6 +154,14 @@ public class StrictSocksUdpTests
             if (i % 2 == 0) await Assert.ThrowsAnyAsync<OperationCanceledException>(() => client.Udp.ReceiveAsync(deadline.Token).AsTask());
             else Assert.Equal(packet, (await client.Udp.ReceiveAsync(deadline.Token)).Buffer);
         }
+        // The receiving client can observe the last datagram before the bridge's
+        // SendAsync continuation increments its counter. Wait for accounting,
+        // never retransmit the packet or relax the exact counts.
+        using (var accounting = new CancellationTokenSource(TimeSpan.FromSeconds(5)))
+        {
+            while (bridge.ReceivedPackets < 3)
+                await Task.Delay(10, accounting.Token);
+        }
         Assert.Equal(5, echo.ReceivedPackets); Assert.Equal(3, bridge.ReceivedPackets); Assert.Equal(1, relay.AssociateRequests);
     }
 

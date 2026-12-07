@@ -34,6 +34,32 @@ internal static class WfpDriverInfo
         ValidateQueryOnly(buffer);
     }
 
+    // Returns only absence, never treats access denied or an incompatible device as absence.
+    [SupportedOSPlatform("windows")]
+    internal static bool IsDeviceAbsent()
+    {
+        if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
+        using var handle = CreateFileW(@"\\.\PathFluxWfpLab", 0x80000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
+        if (!handle.IsInvalid) return false;
+        int error = Marshal.GetLastPInvokeError();
+        if (error is 2 or 3) return true;
+        throw new IOException("WfpDriverPresenceUnconfirmed_" + error);
+    }
+
+    [SupportedOSPlatform("windows")]
+    internal static void VerifyReadOnlyContract()
+    {
+        QueryRegistrationPrototype();
+        using var handle = CreateFileW(@"\\.\PathFluxWfpLab", 0x80000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
+        if (handle.IsInvalid) throw new IOException("WfpDriverOpenFailed_" + Marshal.GetLastPInvokeError());
+        // Small bounded requests only; no policy/flow operation.
+        if (DeviceIoControl(handle, QueryInfo, IntPtr.Zero, 0, new byte[15], 15, out _, IntPtr.Zero))
+            throw new IOException("WfpDriverAcceptedShortOutput");
+        uint unknown = QueryInfo + 4;
+        if (DeviceIoControl(handle, unknown, IntPtr.Zero, 0, new byte[WireSize], WireSize, out _, IntPtr.Zero))
+            throw new IOException("WfpDriverAcceptedUnknownCommand");
+    }
+
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
     private static extern SafeFileHandle CreateFileW(string path, uint access, uint share, IntPtr security,
         uint disposition, uint flags, IntPtr template);

@@ -38,3 +38,13 @@ Once a correctly signed prototype is loaded on an isolated test VM, the portable
 ```
 
 Exit 0 means the exact query-only v1 capability record was received; an absent/incompatible device fails. This command never loads a driver, registers a service, creates filters or requests elevation automatically. Native load/unload, ACL behavior and the handshake still require the VM test.
+
+## B7 — signed registration lifecycle acceptance
+
+Native WDK build passed in run 47729384099. The build remains unsigned and must not be loaded. An opt-in acceptance script is available for a disposable Windows VM with a previously signed, kernel-policy-valid registration-only binary and matching portable NetworkLab:
+
+```powershell
+.\scripts\test-wfp-driver-vm.ps1 -DriverPath C:\lab\PathFlux.WfpDriver.sys -ExpectedSha256 <trusted-sha256> -NetworkLabPath C:\lab\network-lab\PathFlux.NetworkLab.exe -ReportPath C:\lab\registration-report.json -DisposableVm
+```
+
+This tests a temporary service, actual driver capability IOCTL, rejected short output/unknown commands, and removal. It compares network configuration throughout. The script does not sign a driver, change trust, load on hosted CI, activate filters or prove any redirect. The switch is an operator assertion, not automated VM detection. Use a snapshot; do not run on the user's normal workstation. Runtime evidence and actual device ACL checks with an unprivileged user are still required.
